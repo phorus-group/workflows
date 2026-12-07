@@ -188,6 +188,7 @@ jobs:
           ENGINE: ${{ runner.temp }}/engine
           WINEPREFIX: ${{ runner.temp }}/prefix
           WINEDEBUG: "-all"
+          WINEDLLOVERRIDES: "mscoree,mshtml="
         run: |
           mkdir -p "$ENGINE"
           tar -xf "$DOWNLOAD/engine-build.tar" -C "$DOWNLOAD"
