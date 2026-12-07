@@ -13,6 +13,16 @@ on:
         type: string
         required: false
         default: "."
+      setup-script:
+        description: "Script of the repository that runs before the build, such as one that downloads a compiler. Empty runs none"
+        type: string
+        required: false
+        default: ""
+      artifact-name:
+        description: "Name of the build artifact. Two calls in one workflow need two names"
+        type: string
+        required: false
+        default: "make-build"
       brew-packages:
         description: "Space-separated Homebrew packages to install before the build"
         type: string
@@ -101,6 +111,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Run the setup script
+        if: ${{ inputs.setup-script != '' }}
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SETUP_SCRIPT: ${{ inputs.setup-script }}
+        run: '"./$SETUP_SCRIPT"'
+
       - name: Build
         uses: phorus-group/make-build-action@main
         with:
@@ -108,7 +126,7 @@ jobs:
           brew-packages: ${{ inputs.brew-packages }}
           configure-options: ${{ inputs.configure-options }}
           make-targets: ${{ inputs.make-targets }}
-          artifact-name: make-build
+          artifact-name: ${{ inputs.artifact-name }}
 
   unit-test:
     name: Unit tests
@@ -122,12 +140,13 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
-          name: make-build
+          name: ${{ inputs.artifact-name }}
 
       - name: Unpack build
         env:
           BUILD_DIR: ${{ inputs.working-directory }}/build
-        run: mkdir -p "$BUILD_DIR" && tar -xf make-build.tar -C "$BUILD_DIR"
+          ARTIFACT: ${{ inputs.artifact-name }}
+        run: mkdir -p "$BUILD_DIR" && tar -xf "$ARTIFACT.tar" -C "$BUILD_DIR"
 
       - name: Install Homebrew packages
         if: ${{ inputs.brew-packages != '' }}
@@ -170,15 +189,16 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
-          name: make-build
+          name: ${{ inputs.artifact-name }}
 
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
+          ARTIFACT: ${{ inputs.artifact-name }}
         run: |
           archive="${GITHUB_REPOSITORY#*/}-${TAG}.tar.xz"
-          xz -T0 -c make-build.tar > "$archive"
+          xz -T0 -c "$ARTIFACT.tar" > "$archive"
           gh release upload "$TAG" "$archive" --repo "$GITHUB_REPOSITORY"
 
   enforce-all-checks:
