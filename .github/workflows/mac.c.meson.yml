@@ -18,6 +18,11 @@ on:
         type: string
         required: false
         default: ""
+      setup-script:
+        description: "Script of the repository that runs before the build, such as one that downloads a dependency. Empty runs none"
+        type: string
+        required: false
+        default: ""
       brew-packages:
         description: "Space-separated Homebrew packages to install before the build"
         type: string
@@ -123,6 +128,14 @@ jobs:
         env:
           XCODE: ${{ inputs.xcode }}
         run: sudo xcode-select -s "$XCODE"
+
+      - name: Run the setup script
+        if: ${{ inputs.setup-script != '' }}
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SETUP_SCRIPT: ${{ inputs.setup-script }}
+        run: '"./$SETUP_SCRIPT"'
 
       - name: Build
         uses: phorus-group/meson-build-action@main
