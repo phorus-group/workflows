@@ -198,6 +198,7 @@ jobs:
           version="${TAG#v}"
           version="${version%-*}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "cask-version=$version,${TAG##*-}" >> "$GITHUB_OUTPUT"
           VERSION="$version" bash -c "$MAKE_APP_COMMAND"
 
       - name: Sign the application
@@ -240,7 +241,7 @@ jobs:
         with:
           tap-repository: ${{ inputs.tap-repository }}
           cask: ${{ inputs.cask }}
-          version: ${{ steps.app.outputs.version }}
+          version: ${{ steps.app.outputs.cask-version }}
           sha256: ${{ steps.dmg.outputs.sha256 }}
           token: ${{ secrets.tap-token }}
 
