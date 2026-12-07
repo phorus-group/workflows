@@ -212,7 +212,7 @@ jobs:
             fi
           }
           check "wine --version" "$wine" --version
-          check "wineboot -i" "$bindir/wineboot" -i
+          check "wineboot -i" "$wine" wineboot -i
           check "64-bit console program" "$wine" cmd /c ver
           check "32-bit console program" "$wine" 'C:\windows\syswow64\cmd.exe' /c ver
           "$bindir/wineserver" -k || true
