@@ -14,7 +14,7 @@ on:
         required: false
         default: "."
       scripts:
-        description: "Space-separated scripts to run with --dry-run, relative to working-directory"
+        description: "One script per line with its arguments, relative to working-directory, each run with --dry-run added"
         type: string
         required: false
         default: ""
@@ -82,18 +82,18 @@ jobs:
         env:
           SCRIPTS: ${{ inputs.scripts }}
         run: |
-          read -r -a scripts <<< "$SCRIPTS"
           {
             echo "## Dry runs"
             echo "| Script | Result |"
             echo "| --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
           failed=0
-          for script in "${scripts[@]}"; do
+          while read -r -a command; do
+            [ "${#command[@]}" -eq 0 ] && continue
             result=passed
-            "./$script" --dry-run || { result=failed; failed=1; }
-            echo "| $script | $result |" >> "$GITHUB_STEP_SUMMARY"
-          done
+            "./${command[0]}" "${command[@]:1}" --dry-run || { result=failed; failed=1; }
+            echo "| ${command[*]} | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$SCRIPTS"
           exit "$failed"
 
   enforce-all-checks:
