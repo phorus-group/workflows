@@ -14,7 +14,7 @@ on:
         required: false
         default: "."
       tap:
-        description: "Name of the tap, such as tannin-app/tap"
+        description: "Name of the tap, such as phorus-group/tap"
         type: string
         required: false
         default: ""
