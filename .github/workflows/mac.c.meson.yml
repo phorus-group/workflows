@@ -160,6 +160,14 @@ jobs:
         with:
           submodules: true
 
+      - name: Run the setup script
+        if: ${{ inputs.setup-script != '' }}
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SETUP_SCRIPT: ${{ inputs.setup-script }}
+        run: '"./$SETUP_SCRIPT"'
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
