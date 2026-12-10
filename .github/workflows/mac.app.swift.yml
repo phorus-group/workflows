@@ -8,6 +8,11 @@ on:
         type: string
         required: false
         default: "macos-26"
+      xcode:
+        description: "Path of the Xcode to select with xcode-select, such as /Applications/Xcode_27.2.app. Empty keeps the image default"
+        type: string
+        required: false
+        default: ""
       working-directory:
         description: "Directory with Package.swift or the Xcode project"
         type: string
@@ -151,6 +156,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
+
       - name: Build
         uses: phorus-group/swift-build-action@main
         with:
@@ -168,6 +179,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
 
       - name: Run the tests
         uses: phorus-group/swift-test-action@main
@@ -191,6 +208,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
 
       - name: Make the application
         id: app
@@ -248,8 +271,21 @@ jobs:
           OUT: ${{ runner.temp }}/dist
         run: gh release upload "$TAG" "$OUT"/*.dmg "$OUT/appcast.xml" --repo "$GITHUB_REPOSITORY"
 
-      - name: Open the tap pull request
+      - name: Check for the tap token
+        id: tap-token
         if: ${{ inputs.tap-repository != '' }}
+        env:
+          TAP_TOKEN: ${{ secrets.tap-token }}
+        run: |
+          if [ -n "$TAP_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No tap token, the tap pull request is not opened" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open the tap pull request
+        if: ${{ inputs.tap-repository != '' && steps.tap-token.outputs.present == 'true' }}
         uses: phorus-group/homebrew-cask-bump-action@main
         with:
           tap-repository: ${{ inputs.tap-repository }}
