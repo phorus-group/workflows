@@ -48,6 +48,11 @@ on:
         type: string
         required: false
         default: ""
+      disk-image-command:
+        description: "Command that makes the disk image from the signed app, run in working-directory with APP and VERSION set, printing nothing but the image's path on its last line. Empty makes a plain image of the app"
+        type: string
+        required: false
+        default: ""
       sparkle-public-key:
         description: "EdDSA public key of the update feed, passed to make-app-command as SPARKLE_PUBLIC_KEY"
         type: string
@@ -212,13 +217,21 @@ jobs:
         id: dmg
         env:
           APP: ${{ inputs.working-directory }}/${{ inputs.app-path }}
+          APP_PATH: ${{ inputs.app-path }}
           NAME: ${{ inputs.app-name }}
           VERSION: ${{ steps.app.outputs.version }}
           OUT: ${{ runner.temp }}/dist
+          DISK_IMAGE_COMMAND: ${{ inputs.disk-image-command }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           mkdir -p "$OUT"
           dmg="$OUT/$NAME-$VERSION.dmg"
-          hdiutil create -volname "$NAME" -srcfolder "$APP" -ov -format UDZO "$dmg"
+          if [ -n "$DISK_IMAGE_COMMAND" ]; then
+            made=$(cd "$WORKING_DIRECTORY" && APP="$APP_PATH" VERSION="$VERSION" bash -c "$DISK_IMAGE_COMMAND" | tail -1)
+            cp "$WORKING_DIRECTORY/$made" "$dmg"
+          else
+            hdiutil create -volname "$NAME" -srcfolder "$APP" -ov -format UDZO "$dmg"
+          fi
           echo "sha256=$(shasum -a 256 "$dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Write the appcast
