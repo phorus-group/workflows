@@ -90,7 +90,9 @@ jobs:
       - name: Tap this repository
         env:
           TAP: ${{ inputs.tap }}
-        run: brew tap "$TAP" "$GITHUB_WORKSPACE"
+        run: |
+          brew tap "$TAP" "$GITHUB_WORKSPACE"
+          brew trust --tap "$TAP"
 
       - name: Run brew style and brew audit
         env:
@@ -116,6 +118,7 @@ jobs:
           CASKS: ${{ inputs.casks }}
         run: |
           brew tap "$TAP" "$GITHUB_WORKSPACE"
+          brew trust --tap "$TAP"
           read -r -a casks <<< "$CASKS"
           {
             echo "## Install test"
