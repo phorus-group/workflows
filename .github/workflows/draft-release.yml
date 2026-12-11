@@ -37,6 +37,11 @@ on:
         type: number
         required: false
         default: 50
+      version-prefix:
+        description: "Text in place of the leading v of a CalVer tag, such as 11.23- for 11.23-2026.12.1-<short sha>. Empty keeps the v"
+        type: string
+        required: false
+        default: ""
   workflow_call:
     inputs:
       versioning:
@@ -69,6 +74,11 @@ on:
         type: number
         required: false
         default: 50
+      version-prefix:
+        description: "Text in place of the leading v of a CalVer tag, such as 11.23- for 11.23-2026.12.1-<short sha>. Empty keeps the v"
+        type: string
+        required: false
+        default: ""
     secrets:
       slack-bot-token:
         description: "Slack Bot User OAuth Token (xoxb-...). Required scopes: chat:write, channels:history, groups:history, users:read.email. Falls back to org/repo-level SLACK_BOT_TOKEN secret."
@@ -160,13 +170,15 @@ jobs:
 
       - name: Resolve tag name
         id: resolve-tag
+        env:
+          VERSION_PREFIX: ${{ inputs.version-prefix }}
         run: |
           if [[ "${{ inputs.versioning }}" == "calver" ]]; then
             # CalVer: v<YYYY>.<MM>.<increment>-<short-sha>
             YEAR=$(date +%Y)
             MONTH=$(date +%-m)
             SHORT_SHA=$(git rev-parse --short HEAD)
-            PREFIX="v${YEAR}.${MONTH}."
+            PREFIX="${VERSION_PREFIX:-v}${YEAR}.${MONTH}."
 
             # Find the highest existing increment for this year.month
             LATEST_INCREMENT=$(git tag -l "${PREFIX}*" | sed "s|^${PREFIX}||" | sed 's|-.*/||' | sed 's|-.*||' | sort -n | tail -1)
