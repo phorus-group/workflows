@@ -173,6 +173,17 @@ jobs:
         env:
           VERSION_PREFIX: ${{ inputs.version-prefix }}
         run: |
+          if [[ -n "$VERSION_PREFIX" ]]; then
+            if [[ "${{ inputs.versioning }}" != "calver" ]]; then
+              echo "::error::version-prefix works only with calver versioning, not ${{ inputs.versioning }}"
+              exit 1
+            fi
+            if [[ ! "$VERSION_PREFIX" =~ ^[A-Za-z0-9.-]*-$ ]]; then
+              echo "::error::version-prefix '$VERSION_PREFIX' may have only letters, digits, '.' and '-', and must end in '-'"
+              exit 1
+            fi
+          fi
+
           if [[ "${{ inputs.versioning }}" == "calver" ]]; then
             # CalVer: v<YYYY>.<MM>.<increment>-<short-sha>
             YEAR=$(date +%Y)
