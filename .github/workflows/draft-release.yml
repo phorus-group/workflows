@@ -272,6 +272,15 @@ jobs:
           PR_MAP=$(echo "$PRS" | jq '[.[] | {key: .mergeCommit.oid, value: {num: .number, title: .title, author: .author.login, url: .url}}] | from_entries' 2>/dev/null || echo "{}")
           echo "Found $(echo "$PRS" | jq 'length') PRs in range"
 
+          # The changelog lists at most MAX_ENTRIES commits, so the author lookup reads only back to
+          # the oldest of them
+          TIMELINE=$(git log $RANGE --first-parent --format="%H|%s|%an|%ae" 2>/dev/null | head -n "$MAX_ENTRIES")
+          OLDEST_LISTED=$(echo "$TIMELINE" | tail -n 1 | cut -d'|' -f1)
+          if [[ -n "$OLDEST_LISTED" ]]; then
+            OLDEST_DATE=$(git log -1 --format=%cI "$OLDEST_LISTED")
+            if [[ "$OLDEST_DATE" > "$SINCE_DATE" ]]; then SINCE_DATE="$OLDEST_DATE"; fi
+          fi
+
           # Batch fetch commit authors from GitHub API (paginated)
           COMMIT_MAP="{}"
           PAGE=1
@@ -286,12 +295,10 @@ jobs:
             PAGE=$((PAGE + 1))
           done
           if [[ "$PAGE" -gt "$MAX_PAGES" ]]; then
-            echo "::error::Commit map pagination exceeded $MAX_PAGES pages (1000+ commits since last tag). Create a tag at the desired starting point to reduce the range."
-            exit 1
+            echo "::warning::Commit map stopped at $MAX_PAGES pages; authors of older commits are left out"
           fi
           echo "Commit map total: $(echo "$COMMIT_MAP" | jq 'length') commits"
 
-          TIMELINE=$(git log $RANGE --first-parent --format="%H|%s|%an|%ae" 2>/dev/null | head -n "$MAX_ENTRIES")
 
           ENTRY_COUNT=0
           while IFS='|' read -r sha subject author email; do
