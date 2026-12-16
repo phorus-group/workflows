@@ -87,7 +87,7 @@ jobs:
           tag_count=$(echo "$tags_json" | jq 'length' 2>/dev/null || echo 0)
           echo "Found ${release_count} published release(s) and ${tag_count} tag(s)."
 
-          declare -A protected_shas
+          declare -A protected_shas=()
 
           # Releases reference a tag name, so resolve each to its commit SHA.
           while IFS= read -r rtag; do
@@ -140,8 +140,8 @@ jobs:
           done <<< "$(echo "$versions" | jq -r '.[] | "\(.id)\t\(.name)\t\(.created_at)"')"
 
           declare -A branch_versions  # branch -> list of "created_at:version_id"
-          declare -a orphan_versions   # versions whose SHA matches no existing branch
-          declare -a kept_version_ids  # versions we end up keeping (latest-only or top-N per branch)
+          declare -a orphan_versions=()   # versions whose SHA matches no existing branch
+          declare -a kept_version_ids=()  # versions we end up keeping (latest-only or top-N per branch)
           protected_matched=0  # how many image versions matched a protected release or tag SHA
 
           while IFS=$'\t' read -r vid tags created_at; do
